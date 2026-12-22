@@ -68,5 +68,53 @@ async function loadSoftware() {
   }
 }
 
-Promise.all([loadSummary(), loadPatches(), loadProcesses(), loadSoftware()])
-  .catch((err) => console.error("Failed to load dashboard data:", err));
+let endpoints = [];
+
+function problems(e) {
+  const list = [];
+  if (!e.av_enabled) list.push("no antivirus");
+  if (e.missing_critical > 0) list.push(`${e.missing_critical} critical update(s)`);
+  if (e.pending_security > 0) list.push(`${e.pending_security} security update(s)`);
+  return list;
+}
+
+// Redraws the table from the last loaded data, so typing never waits for the network.
+function drawEndpoints() {
+  const words = document.getElementById("find").value.trim().toLowerCase();
+  const show = document.getElementById("show").value;
+  const body = document.getElementById("endpoints");
+  const rows = endpoints.filter((e) =>
+    `${e.hostname} ${e.department} ${e.os}`.toLowerCase().includes(words) &&
+    (show !== "offline" || !e.online) && (show !== "attention" || problems(e).length > 0));
+  body.replaceChildren();
+  for (const e of rows) {
+    const tr = el("tr");
+    const status = el("td");
+    status.append(el("span", e.online ? "Online" : "Offline", e.online ? "state" : "state off"));
+    const found = problems(e);
+    tr.append(el("td", e.hostname), el("td", e.department), el("td", e.os), status,
+      el("td", found.join(", ") || "–", found.length ? "warn" : undefined), el("td", new Date(e.last_seen).toLocaleString()));
+    body.append(tr);
+  }
+  document.getElementById("endpoint-count").textContent = `${rows.length} of ${endpoints.length} endpoints`;
+}
+
+async function loadEndpoints() {
+  endpoints = await getJSON("/api/endpoints");
+  drawEndpoints();
+}
+
+for (const id of ["find", "show"]) document.getElementById(id).addEventListener("input", drawEndpoints);
+
+async function refresh() {
+  try {
+    await Promise.all([loadSummary(), loadPatches(), loadProcesses(), loadSoftware(), loadEndpoints()]);
+    document.getElementById("updated").textContent = `Live · updated ${new Date().toLocaleTimeString()}`;
+  } catch (err) {
+    console.error("Failed to load dashboard data:", err);
+    document.getElementById("updated").textContent = "Disconnected";
+  }
+}
+
+refresh();
+setInterval(refresh, 10000);
