@@ -28,13 +28,38 @@
     </section>
 
     <section class="card">
+      <div class="card-head">
+        <h2>Endpoints</h2>
+        <a href="/api/export/endpoints.csv" download>Download CSV</a>
+      </div>
+      <div class="filters">
+        <input type="search" id="find" placeholder="Search name, department or system" aria-label="Search endpoints">
+        <select id="show" aria-label="Which endpoints to show">
+          <option value="all">All endpoints</option>
+          <option value="attention">Needs attention</option>
+          <option value="offline">Offline</option>
+        </select>
+        <span class="muted" id="endpoint-count" role="status"></span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Host</th><th>Department</th><th>System</th><th>Status</th><th>Needs attention</th><th>Last seen</th></tr></thead>
+          <tbody id="endpoints"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
       <h2>Patch compliance</h2>
       <div id="patches"></div>
       <p class="warn" id="patch-warning"></p>
     </section>
 
     <section class="card">
-      <h2>Suspicious process executions (last 24h)</h2>
+      <div class="card-head">
+        <h2>Suspicious process executions (last 24h)</h2>
+        <a href="/api/export/suspicious-processes.csv" download>Download CSV</a>
+      </div>
       <table>
         <thead><tr><th>Time</th><th>Host</th><th>Command line</th><th>Why flagged</th></tr></thead>
         <tbody id="processes"></tbody>
