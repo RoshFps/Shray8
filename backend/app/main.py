@@ -6,7 +6,9 @@ It does three jobs:
 3. Serves the dashboard web page (HTML/CSS/JS in the static folder).
 """
 
+import csv
 import hmac
+import io
 import logging
 import os
 import time
@@ -15,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -252,6 +254,38 @@ def unauthorized_software():
     return [{"software": r["name"], "hostname": r["hostname"], "department": r["department"],
              "severity": "high" if r["name"].lower() in RISKY_SOFTWARE else "medium"}
             for r in rows if r["name"] not in allowed]
+
+
+def _csv_cell(value) -> str:
+    """Spreadsheets run cells that start with = + - @ as formulas, and command lines come from
+    machines an attacker may control. A leading apostrophe makes the cell plain text."""
+    text = str(value)
+    return "'" + text if text.lstrip().startswith(("=", "+", "-", "@")) or text[:1] in ("\t", "\r", "\n") else text
+
+
+def _csv_response(name: str, columns: list[str], rows: list[dict]) -> Response:
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(columns)
+    writer.writerows([_csv_cell(row[c]) for c in columns] for row in rows)
+    filename = f"{name}-{now():%Y-%m-%d}.csv"
+    return Response(out.getvalue(), media_type="text/csv; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+
+@app.get("/api/export/endpoints.csv")
+def export_endpoints():
+    """Every endpoint as a spreadsheet."""
+    return _csv_response("endpoints", ["hostname", "department", "os", "online", "av_enabled", "missing_critical",
+                                       "pending_security", "pending_optional", "last_seen"], _endpoint_list())
+
+
+@app.get("/api/export/suspicious-processes.csv")
+def export_processes():
+    """The same flagged processes the dashboard shows, as a spreadsheet."""
+    return _csv_response("suspicious-processes", ["time", "hostname", "process", "command_line", "reason"],
+                         suspicious_processes())
 
 
 # The dashboard page itself. Mounted last so /api/... routes win.
