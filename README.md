@@ -7,6 +7,15 @@ compliance, suspicious process executions and unauthorized software.
 Linux collector containers (one compose network per department) check in to the
 backend every few seconds; the backend stores everything in SQLite.
 
+![Dashboard with sample data: totals, a searchable endpoint table, patch compliance, suspicious processes and unauthorized software](docs/dashboard.svg)
+
+*Shown with the made-up sample data (`SAMPLE_DATA=true`).*
+
+The endpoint table can be searched by name, department or system, and narrowed to
+machines that are offline or need attention. **Download CSV** saves the endpoints or the
+flagged processes for a report. Values that a spreadsheet would run as a formula are
+stored as plain text, because command lines can come from a compromised machine.
+
 ## Deploy it (single Docker host)
 
 Needs Docker with the Compose plugin on the host (the Ubuntu Server VM or any Linux box).
@@ -112,6 +121,7 @@ endpoint-sec-dashboard/
 │   └── tests/
 │       ├── conftest.py
 │       ├── test_api.py       # API routes on sample data
+│       ├── test_export.py    # CSV downloads and formula protection
 │       ├── test_ingest.py    # Token, heartbeat, rules, allowlist, patches
 │       └── test_deploy.py    # Startup checks, backups, retention, compose/Caddy config
 └── README.md
@@ -130,6 +140,8 @@ The page reloads its data every 10 seconds.
 | `GET /api/endpoints` | Every endpoint |
 | `GET /api/suspicious-processes` | Flagged process executions, newest first |
 | `GET /api/unauthorized-software` | Unapproved installs |
+| `GET /api/export/endpoints.csv` | Every endpoint as a spreadsheet |
+| `GET /api/export/suspicious-processes.csv` | Flagged process executions as a spreadsheet |
 
 ## Run the tests (without Docker)
 
