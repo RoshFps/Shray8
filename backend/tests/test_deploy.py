@@ -122,9 +122,11 @@ def test_caddy_requires_login_and_hides_ingest():
 
 
 def test_dependencies_are_pinned():
-    for line in (REPO / "backend" / "requirements.txt").read_text().splitlines():
-        if line.strip() and not line.startswith("#"):
-            assert "==" in line, line
+    for name in ("requirements.txt", "constraints.txt"):
+        for line in (REPO / "backend" / name).read_text().splitlines():
+            if line.strip() and not line.startswith("#"):
+                assert "==" in line, line
+    assert "-c constraints.txt" in (REPO / "backend" / "Dockerfile").read_text()
 
 
 def test_runtime_files_are_not_committed():
