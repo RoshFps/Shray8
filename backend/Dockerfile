@@ -10,8 +10,8 @@ WORKDIR /app
 
 # Install Python packages first, so Docker can cache this step
 # and skip it when only our code changes.
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt constraints.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
 
 # Copy our application code.
 COPY app ./app
