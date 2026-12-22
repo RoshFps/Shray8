@@ -96,6 +96,7 @@ endpoint-sec-dashboard/
 ├── backend/
 │   ├── Dockerfile            # Recipe for building the backend container image
 │   ├── requirements.txt      # Python packages the app needs
+│   ├── constraints.txt       # Exact versions of everything those packages pull in
 │   ├── requirements-dev.txt  # Extra packages for running tests
 │   ├── app/
 │   │   ├── main.py           # FastAPI app: the /api/... routes and serving the page
